@@ -1,7 +1,7 @@
 {
   "id": "unified-link-suggest",
   "name": "Unified Link Suggest",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.4.0",
   "description": "Typing [[ lists files, aliases and headings from the whole vault in one menu.",
   "author": "LUMIN42",

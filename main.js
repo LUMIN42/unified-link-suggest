@@ -5,15 +5,30 @@ const obsidian = require("obsidian");
 const MAX_RESULTS = 100;
 const RECENT_FILES_ON_TOP = 8;
 
+const DEFAULT_SETTINGS = {
+  headingAlias: true, // [[Note#Heading|Heading]] instead of [[Note#Heading]]
+};
+
 // Obsidian's own helper when available, otherwise strip characters that break links.
 function cleanHeading(heading) {
   if (obsidian.stripHeadingForLink) return obsidian.stripHeadingForLink(heading);
   return heading.replace(/[#^|\\]|\[\[|\]\]|%%/g, " ").replace(/\s+/g, " ").trim();
 }
 
+// Display text for a heading link: unwrap links inside the heading and drop
+// characters that would end the alias early.
+function headingAlias(heading) {
+  return heading
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
+    .replace(/\||\[\[|\]\]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 class UnifiedLinkSuggest extends obsidian.EditorSuggest {
-  constructor(app) {
-    super(app);
+  constructor(plugin) {
+    super(plugin.app);
+    this.plugin = plugin;
     this.limit = MAX_RESULTS;
     this.setInstructions([
       { command: "↑↓", purpose: "navigate" },
@@ -142,7 +157,12 @@ class UnifiedLinkSuggest extends obsidian.EditorSuggest {
     if (line.slice(to.ch, to.ch + 2) === "]]") to.ch += 2;
 
     const subpath = item.type === "heading" ? "#" + cleanHeading(item.text) : "";
-    const alias = item.type === "alias" ? item.text : undefined;
+    const isEmbed = line[from.ch - 1] === "!";
+    let alias;
+    if (item.type === "alias") alias = item.text;
+    else if (item.type === "heading" && this.plugin.settings.headingAlias && !isEmbed) {
+      alias = headingAlias(item.text) || undefined;
+    }
     // Respects the vault's wikilink/Markdown and path format settings.
     const link = this.app.fileManager
       .generateMarkdownLink(item.file, context.file ? context.file.path : "", subpath, alias)
@@ -170,9 +190,35 @@ class UnifiedLinkSuggest extends obsidian.EditorSuggest {
   }
 }
 
+class UnifiedLinkSuggestSettingTab extends obsidian.PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display() {
+    this.containerEl.empty();
+    new obsidian.Setting(this.containerEl)
+      .setName("Show only the heading in heading links")
+      .setDesc(
+        "On: inserts [[Note#Heading|Heading]], which reads as just the heading. " +
+          "Off: inserts [[Note#Heading]], which shows the note name too. Existing links are not changed."
+      )
+      .addToggle((toggle) =>
+        toggle.setValue(this.plugin.settings.headingAlias).onChange(async (value) => {
+          this.plugin.settings.headingAlias = value;
+          await this.plugin.saveData(this.plugin.settings);
+        })
+      );
+  }
+}
+
 module.exports = class UnifiedLinkSuggestPlugin extends obsidian.Plugin {
-  onload() {
-    const suggest = new UnifiedLinkSuggest(this.app);
+  async onload() {
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.addSettingTab(new UnifiedLinkSuggestSettingTab(this.app, this));
+
+    const suggest = new UnifiedLinkSuggest(this);
     this.registerEditorSuggest(suggest);
     // The first matching suggester wins, so move ours ahead of the built-in one.
     const manager = this.app.workspace.editorSuggest;

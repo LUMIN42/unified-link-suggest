@@ -17,6 +17,10 @@ Headings are tagged `H1` to `H6`. Links follow your vault's link format settings
 
 `[[Note#`, `[[##`, `^` and `|` still open Obsidian's built-in menus. Typing `#`, `^` or `|` completes the highlighted entry first.
 
+## Settings
+
+**Show only the heading in heading links** (on by default): inserts `[[Note#Heading|Heading]]`, which reads as just "Heading". Turn it off to insert `[[Note#Heading]]`, which shows the note name too.
+
 ## Installation
 
 Copy `main.js` and `manifest.json` from the latest release into `<vault>/.obsidian/plugins/unified-link-suggest/`, then enable the plugin under Settings → Community plugins.
