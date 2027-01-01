@@ -1,5 +1,8 @@
 # Unified Link Suggest
 
+> [!WARNING]
+> This plugin is vibe-coded: an AI (Claude) wrote the code. It comes with no warranty, so use it at your own risk and keep backups of your vault.
+
 An Obsidian plugin that puts files, aliases and headings from the whole vault in one `[[` menu, so you don't have to search `[[` and `[[##` separately.
 
 ## Usage
@@ -22,7 +25,6 @@ Copy `main.js` and `manifest.json` from the latest release into `<vault>/.obsidi
 
 - To appear ahead of the built-in menu, the plugin reorders Obsidian's internal list of suggesters. That list is undocumented, so an Obsidian update could break this.
 - It makes no network requests and only changes the link you are inserting.
-- The code was written with the help of Claude, an AI assistant.
 
 ## Development
 
